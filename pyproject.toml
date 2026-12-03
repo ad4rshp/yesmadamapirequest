@@ -1,0 +1,10 @@
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "django_api_yesmadam.settings"
+python_files = ["tests.py", "test_*.py"]
+
+[tool.ruff]
+line-length = 120
+exclude = ["yes_madam_api/migrations/*", ".venv/*"]
+
+[tool.ruff.lint]
+ignore = ["RUF012"]

@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YesMadam API — Service & Booking Console</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M16 6l2.4 7.6L26 16l-7.6 2.4L16 26l-2.4-7.6L6 16l7.6-2.4z' fill='white'/%3E%3C/svg%3E">
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+    <header class="bg-white border-b border-slate-200">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <h1 class="text-xl font-semibold tracking-tight">YesMadam Home Salon</h1>
+                <p class="text-sm text-slate-500">Service catalog, cart, and appointment booking</p>
+            </div>
+            <div class="flex items-center gap-3 text-sm">
+                <span id="health-badge" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 font-medium">Checking API...</span>
+                <a href="/api/docs/" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white hover:bg-slate-800">Swagger Docs</a>
+                <a href="/api/schema/" class="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-100">OpenAPI YAML</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 py-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Left: Catalog -->
+        <section class="lg:col-span-2 space-y-6">
+            <div>
+                <h2 class="text-lg font-semibold mb-3">Categories</h2>
+                <div id="categories-grid" class="flex flex-wrap gap-2.5"></div>
+            </div>
+
+            <div>
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                    <h2 class="text-lg font-semibold">Services</h2>
+                    <div class="flex items-center gap-2">
+                        <input id="service-search" type="search" placeholder="Search services..." class="px-3 py-1.5 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-500">
+                        <button id="show-all-services" class="text-sm text-indigo-600 hover:underline px-2">Show all</button>
+                    </div>
+                </div>
+                <div id="services-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-base font-semibold">API Request / Response</h2>
+                    <div class="flex items-center gap-2 text-xs">
+                        <span id="api-meta" class="font-mono text-slate-500">No requests yet</span>
+                        <button id="clear-inspector" class="text-slate-500 hover:text-slate-800 underline">Clear</button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div>
+                        <div class="text-xs font-medium text-slate-500 mb-1">Request</div>
+                        <pre id="api-req-log" class="bg-slate-900 text-slate-100 p-3 rounded-lg text-xs overflow-auto max-h-60 font-mono whitespace-pre-wrap">-</pre>
+                    </div>
+                    <div>
+                        <div class="text-xs font-medium text-slate-500 mb-1">Response</div>
+                        <pre id="api-res-log" class="bg-slate-900 text-slate-100 p-3 rounded-lg text-xs overflow-auto max-h-60 font-mono whitespace-pre-wrap">-</pre>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right: Auth, Cart, Booking -->
+        <aside class="space-y-6 lg:sticky lg:top-6 self-start">
+            <div id="auth-card" class="bg-white border border-slate-200 rounded-xl shadow-sm p-5 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-base font-semibold">Account (JWT)</h2>
+                    <button id="logout-btn" class="hidden text-xs text-red-600 hover:underline">Logout</button>
+                </div>
+                <div id="auth-status" class="text-sm text-slate-600">Not signed in.</div>
+                <form id="login-form" class="space-y-3">
+                    <input id="login-identifier" type="text" placeholder="Phone or email" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" required>
+                    <input id="login-password" type="password" placeholder="Password" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" required>
+                    <div class="flex gap-2">
+                        <button type="submit" class="flex-1 py-2 text-sm font-medium bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">Login</button>
+                        <button type="button" id="register-toggle" class="px-3 py-2 text-sm border border-slate-300 rounded-lg hover:bg-slate-50">Register</button>
+                    </div>
+                </form>
+                <form id="register-form" class="hidden space-y-3 border-t border-slate-100 pt-3">
+                    <input id="reg-name" type="text" placeholder="Full Name" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" required>
+                    <input id="reg-phone" type="text" placeholder="Phone (10-15 digits)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" required>
+                    <input id="reg-email" type="email" placeholder="Email (optional)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
+                    <input id="reg-password" type="password" placeholder="Strong password (8+ chars)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" required>
+                    <button type="submit" class="w-full py-2 text-sm font-medium bg-emerald-600 text-white rounded-lg hover:bg-emerald-700">Create Account</button>
+                </form>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-5 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-base font-semibold">Cart</h2>
+                    <span id="cart-total" class="text-sm font-semibold text-slate-700">INR 0.00</span>
+                </div>
+                <div id="cart-items" class="text-sm text-slate-500">Sign in to view cart.</div>
+                <form id="book-form" class="hidden space-y-2.5 border-t border-slate-100 pt-3">
+                    <input id="book-date" type="date" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" required>
+                    <select id="book-slot" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
+                        <option value="10:00 AM">10:00 AM</option>
+                        <option value="12:00 PM">12:00 PM</option>
+                        <option value="03:00 PM">03:00 PM</option>
+                        <option value="05:00 PM">05:00 PM</option>
+                    </select>
+                    <input id="book-address" type="text" minlength="5" placeholder="Service address (min 5 chars)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" required>
+                    <button type="submit" class="w-full py-2 text-sm font-medium bg-slate-900 text-white rounded-lg hover:bg-slate-800">Confirm Booking</button>
+                </form>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-5 space-y-3">
+                <h2 class="text-base font-semibold">Recent Bookings</h2>
+                <div id="bookings-list" class="text-sm text-slate-500">Sign in to view bookings.</div>
+            </div>
+
+            <div id="toast" class="hidden p-3 rounded-lg text-sm"></div>
+        </aside>
+    </main>
+
+    <script>
+        const state = {
+            access: localStorage.getItem('ym_access') || '',
+            refresh: localStorage.getItem('ym_refresh') || '',
+            cartIds: [],
+        };
+
+        const toastEl = document.getElementById('toast');
+        function showToast(msg, isError = false) {
+            toastEl.textContent = msg;
+            toastEl.className = `p-3 rounded-lg text-sm ${isError ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}`;
+            toastEl.classList.remove('hidden');
+            setTimeout(() => toastEl.classList.add('hidden'), 4500);
+        }
+
+        function updateInspector({ method, path, headers, body, status, durationMs, responseData }) {
+            const metaEl = document.getElementById('api-meta');
+            const reqEl = document.getElementById('api-req-log');
+            const resEl = document.getElementById('api-res-log');
+
+            const safeHeaders = { ...headers };
+            if (safeHeaders.Authorization) {
+                safeHeaders.Authorization = safeHeaders.Authorization.slice(0, 18) + '...';
+            }
+
+            metaEl.textContent = `${method} ${path} -> ${status} (${durationMs} ms)`;
+            metaEl.className = `font-mono text-xs ${status >= 400 ? 'text-red-600' : 'text-emerald-700'}`;
+
+            let parsedBody = null;
+            if (body) {
+                try { parsedBody = JSON.parse(body); } catch { parsedBody = body; }
+            }
+            reqEl.textContent = JSON.stringify({ method, url: path, headers: safeHeaders, body: parsedBody }, null, 2);
+            resEl.textContent = JSON.stringify({ status, body: responseData }, null, 2);
+        }
+
+        async function api(path, options = {}) {
+            const method = (options.method || 'GET').toUpperCase();
+            const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+            if (state.access) headers['Authorization'] = `Bearer ${state.access}`;
+            const t0 = performance.now();
+            const res = await fetch(path, { ...options, headers });
+            const durationMs = Math.round(performance.now() - t0);
+            const data = res.status === 204 ? null : await res.json().catch(() => null);
+            updateInspector({
+                method,
+                path,
+                headers,
+                body: options.body || null,
+                status: res.status,
+                durationMs,
+                responseData: data,
+            });
+            if (!res.ok) {
+                let msg = data?.error?.message || data?.detail || `HTTP ${res.status}`;
+                const details = data?.error?.details;
+                if (details && typeof details === 'object') {
+                    const firstKey = Object.keys(details)[0];
+                    const firstVal = Array.isArray(details[firstKey]) ? details[firstKey][0] : details[firstKey];
+                    if (firstKey && firstVal) msg = `${firstKey}: ${firstVal}`;
+                }
+                throw new Error(msg);
+            }
+            return data;
+        }
+
+        async function checkHealth() {
+            const badge = document.getElementById('health-badge');
+            try {
+                const data = await api('/api/health/');
+                badge.textContent = `API: ${data.status.toUpperCase()}`;
+                badge.className = 'px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 font-medium';
+            } catch {
+                badge.textContent = 'API: OFFLINE';
+                badge.className = 'px-2.5 py-1 rounded-full bg-red-100 text-red-700 font-medium';
+            }
+        }
+
+        let activeCategoryId = null;
+
+        function renderCategories(items) {
+            const grid = document.getElementById('categories-grid');
+            grid.innerHTML = items.map(c => {
+                const isActive = activeCategoryId === c.id;
+                const pillStyle = isActive
+                    ? 'bg-indigo-600 text-white border-indigo-600'
+                    : 'bg-white text-slate-800 border-slate-200 hover:border-indigo-400';
+                return `
+                    <button onclick="selectCategory(${c.id})" class="inline-flex items-center gap-2.5 pl-1.5 pr-4 py-1.5 rounded-full border text-sm font-medium transition ${pillStyle}">
+                        <img src="${c.image ? c.image + '?v=2' : ''}" alt="${c.name}" class="w-7 h-7 rounded-full object-cover bg-slate-100 shrink-0">
+                        <span>${c.name}</span>
+                    </button>
+                `;
+            }).join('') || '<p class="text-sm text-slate-500">No categories yet. Run seed_demo_data.</p>';
+        }
+
+        let cachedCategories = [];
+        async function loadCategories() {
+            const data = await api('/api/categories/');
+            cachedCategories = data.results || data;
+            renderCategories(cachedCategories);
+        }
+
+        async function selectCategory(categoryId) {
+            activeCategoryId = activeCategoryId === categoryId ? null : categoryId;
+            renderCategories(cachedCategories);
+            await loadServices(activeCategoryId);
+        }
+
+        async function loadServices(categoryId = null, search = '') {
+            const params = new URLSearchParams();
+            if (search) params.set('search', search);
+            const qs = params.toString() ? `?${params.toString()}` : '';
+            const url = categoryId ? `/api/categories/${categoryId}/services/${qs}` : `/api/services/${qs}`;
+            const data = await api(url);
+            const items = data.results || data;
+            const grid = document.getElementById('services-grid');
+            grid.innerHTML = items.map(s => `
+                <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden flex flex-col hover:border-slate-300 transition">
+                    <img src="${s.image || ''}" alt="${s.name}" class="w-full h-36 object-cover bg-slate-100">
+                    <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+                        <div>
+                            <div class="flex items-start justify-between gap-2">
+                                <h3 class="font-semibold text-sm">${s.name}</h3>
+                                <span class="text-sm font-semibold text-indigo-600 shrink-0">INR ${s.price}</span>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-1">${s.category_name || ''} &middot; ${s.estimated_duration} mins</p>
+                            <p class="text-xs text-slate-600 mt-2">${s.description}</p>
+                        </div>
+                        <button onclick="addToCart(${s.id})" class="w-full py-2 text-xs font-medium bg-indigo-50 text-indigo-700 rounded-lg hover:bg-indigo-100 transition">Add to Cart</button>
+                    </div>
+                </div>
+            `).join('') || '<p class="text-sm text-slate-500">No services found.</p>';
+        }
+
+        async function addToCart(serviceId) {
+            if (!state.access) return showToast('Please login first.', true);
+            try {
+                await api('/api/cart/add/', { method: 'POST', body: JSON.stringify({ service_id: serviceId, quantity: 1 }) });
+                showToast('Added to cart.');
+                await loadCart();
+            } catch (err) {
+                showToast(err.message, true);
+            }
+        }
+
+        async function updateCartQty(itemId, newQty) {
+            try {
+                if (newQty < 1) {
+                    await api(`/api/cart/${itemId}/`, { method: 'DELETE' });
+                } else {
+                    await api(`/api/cart/${itemId}/`, { method: 'PATCH', body: JSON.stringify({ quantity: newQty }) });
+                }
+                await loadCart();
+            } catch (err) {
+                showToast(err.message, true);
+            }
+        }
+
+        async function loadCart() {
+            if (!state.access) return;
+            try {
+                const data = await api('/api/cart/');
+                state.cartIds = data.items.map(i => i.id);
+                document.getElementById('cart-total').textContent = `INR ${Number(data.cart_total).toFixed(2)}`;
+                const list = document.getElementById('cart-items');
+                const bookForm = document.getElementById('book-form');
+                if (!data.items.length) {
+                    list.textContent = 'Your cart is empty.';
+                    bookForm.classList.add('hidden');
+                    return;
+                }
+                list.innerHTML = data.items.map(i => `
+                    <div class="flex items-center justify-between gap-2 py-2 border-b border-slate-100 last:border-0">
+                        <div class="min-w-0">
+                            <div class="font-medium text-slate-800 truncate">${i.service.name}</div>
+                            <div class="text-xs text-slate-500">INR ${i.total}</div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button onclick="updateCartQty(${i.id}, ${i.quantity - 1})" class="w-6 h-6 rounded border border-slate-200 text-xs hover:bg-slate-100">-</button>
+                            <span class="w-5 text-center text-xs font-medium">${i.quantity}</span>
+                            <button onclick="updateCartQty(${i.id}, ${i.quantity + 1})" class="w-6 h-6 rounded border border-slate-200 text-xs hover:bg-slate-100">+</button>
+                        </div>
+                    </div>
+                `).join('');
+                bookForm.classList.remove('hidden');
+            } catch (err) {
+                showToast(err.message, true);
+            }
+        }
+
+        async function cancelBooking(bookingId) {
+            try {
+                await api(`/api/bookings/${bookingId}/cancel/`, { method: 'POST' });
+                showToast('Booking cancelled.');
+                await loadBookings();
+            } catch (err) {
+                showToast(err.message, true);
+            }
+        }
+
+        async function loadBookings() {
+            if (!state.access) return;
+            try {
+                const data = await api('/api/bookings/');
+                const items = data.results || data;
+                const list = document.getElementById('bookings-list');
+                const statusColors = {
+                    PENDING: 'bg-amber-100 text-amber-800',
+                    CONFIRMED: 'bg-emerald-100 text-emerald-800',
+                    COMPLETED: 'bg-indigo-100 text-indigo-800',
+                    CANCELLED: 'bg-slate-200 text-slate-600',
+                };
+                list.innerHTML = items.map(b => `
+                    <div class="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-1.5">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="font-medium text-slate-800">${b.date} &middot; ${b.timeslot}</span>
+                            <span class="px-2 py-0.5 rounded-full font-medium ${statusColors[b.status] || 'bg-slate-100 text-slate-700'}">${b.status}</span>
+                        </div>
+                        <div class="text-xs text-slate-600">${(b.services || []).map(s => `${s.service_name} x${s.quantity}`).join(', ')}</div>
+                        <div class="flex items-center justify-between text-xs pt-1">
+                            <span class="font-semibold text-slate-700">INR ${b.total_amount}</span>
+                            ${['PENDING', 'CONFIRMED'].includes(b.status) ? `<button onclick="cancelBooking('${b.booking_id}')" class="text-red-600 hover:underline">Cancel</button>` : ''}
+                        </div>
+                    </div>
+                `).join('') || 'No bookings yet.';
+            } catch {}
+        }
+
+        async function syncAuthUI() {
+            const statusEl = document.getElementById('auth-status');
+            const loginForm = document.getElementById('login-form');
+            const regForm = document.getElementById('register-form');
+            const logoutBtn = document.getElementById('logout-btn');
+
+            if (!state.access) {
+                statusEl.textContent = 'Not signed in.';
+                loginForm.classList.remove('hidden');
+                logoutBtn.classList.add('hidden');
+                return;
+            }
+            try {
+                const me = await api('/api/me/');
+                statusEl.textContent = `Signed in as ${me.full_name} (${me.phone})`;
+                loginForm.classList.add('hidden');
+                regForm.classList.add('hidden');
+                logoutBtn.classList.remove('hidden');
+                await Promise.all([loadCart(), loadBookings()]);
+            } catch {
+                state.access = '';
+                localStorage.removeItem('ym_access');
+                syncAuthUI();
+            }
+        }
+
+        document.getElementById('register-toggle').addEventListener('click', () => {
+            document.getElementById('register-form').classList.toggle('hidden');
+        });
+
+        document.getElementById('register-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                await api('/api/register/', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        full_name: document.getElementById('reg-name').value,
+                        phone: document.getElementById('reg-phone').value,
+                        email: document.getElementById('reg-email').value,
+                        password: document.getElementById('reg-password').value,
+                    }),
+                });
+                showToast('Registered! You can now log in.');
+                document.getElementById('register-form').classList.add('hidden');
+            } catch (err) {
+                showToast(err.message, true);
+            }
+        });
+
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                const data = await api('/api/login/', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        identifier: document.getElementById('login-identifier').value,
+                        password: document.getElementById('login-password').value,
+                    }),
+                });
+                state.access = data.access;
+                state.refresh = data.refresh;
+                localStorage.setItem('ym_access', data.access);
+                localStorage.setItem('ym_refresh', data.refresh);
+                showToast('Logged in.');
+                await syncAuthUI();
+            } catch (err) {
+                showToast(err.message, true);
+            }
+        });
+
+        document.getElementById('logout-btn').addEventListener('click', async () => {
+            try {
+                if (state.refresh) {
+                    await api('/api/logout/', { method: 'POST', body: JSON.stringify({ refresh: state.refresh }) });
+                }
+            } catch {}
+            state.access = '';
+            state.refresh = '';
+            localStorage.removeItem('ym_access');
+            localStorage.removeItem('ym_refresh');
+            document.getElementById('cart-items').textContent = 'Sign in to view cart.';
+            document.getElementById('bookings-list').textContent = 'Sign in to view bookings.';
+            document.getElementById('book-form').classList.add('hidden');
+            await syncAuthUI();
+        });
+
+        document.getElementById('book-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                const booking = await api('/api/book/', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        cart_ids: state.cartIds,
+                        date: document.getElementById('book-date').value,
+                        timeslot: document.getElementById('book-slot').value,
+                        address: document.getElementById('book-address').value,
+                    }),
+                });
+                const pay = await api('/api/payment/initiate/', {
+                    method: 'POST',
+                    body: JSON.stringify({ booking_id: booking.booking_id, payment_method: 'UPI' }),
+                });
+                await api('/api/payment/confirm/', {
+                    method: 'POST',
+                    body: JSON.stringify({ transaction_id: pay.transaction_id }),
+                });
+                showToast(`Booking ${booking.booking_id.slice(0, 8)} confirmed & paid!`);
+                await Promise.all([loadCart(), loadBookings()]);
+            } catch (err) {
+                showToast(err.message, true);
+            }
+        });
+
+        document.getElementById('clear-inspector').addEventListener('click', () => {
+            document.getElementById('api-meta').textContent = 'No requests yet';
+            document.getElementById('api-meta').className = 'font-mono text-slate-500';
+            document.getElementById('api-req-log').textContent = '-';
+            document.getElementById('api-res-log').textContent = '-';
+        });
+        let searchTimer = null;
+        document.getElementById('service-search').addEventListener('input', (e) => {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => {
+                loadServices(activeCategoryId, e.target.value.trim());
+            }, 250);
+        });
+        document.getElementById('show-all-services').addEventListener('click', () => {
+            activeCategoryId = null;
+            document.getElementById('service-search').value = '';
+            renderCategories(cachedCategories);
+            loadServices();
+        });
+        document.getElementById('book-date').valueAsDate = new Date();
+
+        checkHealth();
+        loadCategories();
+        loadServices();
+        syncAuthUI();
+    </script>
+</body>
+</html>
